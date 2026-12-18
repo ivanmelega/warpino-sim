@@ -3,14 +3,14 @@
 <body><div class="wrap"><div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>WARPINO</h1><span class="badge">SIMULAZIONE</span></div>
 <div class="row"><span class="badge" id="trackBpm">Traccia caricata: — BPM</span><span class="badge" id="projBpm">Progetto 128 BPM</span></div>
-<div class="stage"><img id="stageImg" src="frame3.jpg" alt="Warpino">
+<div class="stage"><video id="stageVid" src="hand-loop.mp4" muted loop playsinline autoplay style="width:100%;display:block"></video>
 <div class="pad" style="left:14%">1</div><div class="pad" style="left:36%">2</div><div class="pad" style="left:58%">3</div><div class="pad" style="left:80%">4</div></div>
 <div id="wave"><svg id="waveSvg" viewBox="0 0 400 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="markers"></div><div id="playhead"></div><div id="drop" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:900;color:#ffd51f">Trascina qui il pezzo<br><small style="color:#fff">nella simulazione premi Carica pezzo</small></div></div>
 <div class="grid"><button id="load" class="on">1. Carica pezzo</button><button id="warp" disabled>2. Warp automatico</button><button id="play" disabled>▶ Ascolta</button><button id="exportBtn" disabled>3. Esporta WAV a tempo</button></div>
 <label style="display:block;margin-top:12px;font-weight:900">BPM progetto <span id="bpmVal">128</span><input id="bpm" type="range" min="90" max="160" value="128"></label>
 <div id="msg">Carica il pezzo: Warpino warpizza in automatico la waveform del pezzo caricato. Dopo puoi sistemare i marker a mano trascinandoli.</div>
 </div></div>
-<script>for(let i=1;i<=4;i++){const im=new Image();im.src="frame"+i+".jpg";}
+<script>
 let bpm=128,loaded=false,warped=false,playing=false,beat=0,timer=null,audio=null;
 const drift=[-18,26,-8,34,-26,14,-4,22,-30,10,28,-12,18,-22,6,30];
 let markers=drift.map((d,i)=>12.5+i*6.25+d/28);
@@ -23,7 +23,7 @@ load.onclick=()=>{loaded=true;warped=false;markers=drift.map((d,i)=>12.5+i*6.25+
 warp.onclick=()=>{const from=[...markers],to=markers.map((_,i)=>12.5+i*6.25);let t=0;const a=setInterval(()=>{t+=.08;markers=from.map((m,i)=>m+(to[i]-m)*Math.min(1,t));drawMarkers();if(t>=1){clearInterval(a);warped=true;drawMarkers();enable('exportBtn',1);msg.textContent='Warp fatto: waveform a tempo a '+bpm+' BPM, marker verdi. Puoi sistemarli a mano o esportare il WAV.';}},40);};
 exportBtn.onclick=()=>msg.textContent='Simulazione export: nel plugin vero crea il WAV già a tempo da trascinare in Ableton/Logic.';
 function sound(snare){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime;if(snare){const len=audio.sampleRate*.12,buf=audio.createBuffer(1,len,audio.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);const s=audio.createBufferSource();s.buffer=buf;const f=audio.createBiquadFilter();f.type='highpass';f.frequency.value=1200;const g=audio.createGain();g.gain.value=.35;s.connect(f).connect(g).connect(audio.destination);s.start(t);}else{const o=audio.createOscillator(),g=audio.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18);}}
-function tick(){pads.forEach((p,i)=>p.classList.toggle('on',i===beat));stageImg.src='frame'+(beat+1)+'.jpg';playhead.style.left=(beat*25+12.5)+'%';const doSound=()=>sound(beat%2===1);if(warped)doSound();else setTimeout(doSound,Math.max(0,drift[beat]));beat=(beat+1)%4;}
+function tick(){pads.forEach((p,i)=>p.classList.toggle('on',i===beat));stageVid.playbackRate=bpm/60; if(stageVid.paused)stageVid.play();playhead.style.left=(beat*25+12.5)+'%';const doSound=()=>sound(beat%2===1);if(warped)doSound();else setTimeout(doSound,Math.max(0,drift[beat]));beat=(beat+1)%4;}
 play.onclick=e=>{playing=!playing;e.target.textContent=playing?'■ Stop':'▶ Ascolta';if(playing){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();beat=0;tick();timer=setInterval(tick,60000/bpm);}else clearInterval(timer);};
 bpmInput=document.getElementById('bpm');bpmInput.oninput=e=>{bpm=+e.target.value;bpmVal.textContent=bpm;projBpm.textContent='Progetto '+bpm+' BPM';if(playing){clearInterval(timer);timer=setInterval(tick,60000/bpm);}};
 drawWave();
